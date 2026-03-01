@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>מנהל כספים אישי</title>
+
+  <!-- SheetJS לקריאת Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#e2e8f0;
+      --ok:#16a34a;
+      --bad:#dc2626;
+      --brand:#0b1220;
+      --btn:#111827;
+      --btn2:#e11d48;
+      --shadow: 0 10px 30px rgba(2,8,23,.08);
+      --r:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:var(--bg);
+      color:var(--text);
+    }
+    header{
+      background:var(--brand);
+      color:#fff;
+      padding:18px 14px;
+      text-align:center;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:.2px;
+    }
+    .wrap{
+      max-width:980px;
+      margin:0 auto;
+      padding:14px;
+    }
+    .grid{
+      display:grid;
+      gap:12px;
+    }
+    .cards{
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .card{
+      background:var(--card);
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      padding:14px;
+      border:1px solid rgba(226,232,240,.8);
+    }
+    .kpiTitle{color:var(--muted); font-size:13px; margin-bottom:6px}
+    .kpiVal{font-size:26px; font-weight:900}
+    .kpiVal.ok{color:var(--ok)}
+    .kpiVal.bad{color:var(--bad)}
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      align-items:start;
+    }
+    .controls{
+      display:grid;
+      gap:10px;
+    }
+    .controlRow{
+      display:grid;
+      gap:10px;
+      grid-template-columns: 1.2fr .8fr .8fr;
+    }
+    label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    input[type="text"], select{
+      width:100%;
+      padding:12px 12px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      font-size:14px;
+      background:#fff;
+      outline:none;
+    }
+    input[type="file"]{
+      width:100%;
+      padding:12px;
+      border:1px dashed var(--line);
+      border-radius:14px;
+      background:#fff;
+    }
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    button{
+      border:none;
+      border-radius:14px;
+      padding:12px 14px;
+      font-weight:800;
+      cursor:pointer;
+      font-size:14px;
+    }
+    .btnPrimary{background:var(--btn); color:#fff}
+    .btnDanger{background:var(--btn2); color:#fff}
+    .btnGhost{background:#fff; color:var(--text); border:1px solid var(--line)}
+    .hint{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+    .status{
+      font-size:13px;
+      font-weight:700;
+    }
+    .status.ok{color:var(--ok)}
+    .status.bad{color:var(--bad)}
+    table{
+      width:100%;
+      border-collapse:collapse;
+      background:#fff;
+      border-radius:var(--r);
+      overflow:hidden;
+      box-shadow:var(--shadow);
+      border:1px solid rgba(226,232,240,.8);
+    }
+    thead th{
+      background:#f1f5f9;
+      color:#0f172a;
+      font-size:12px;
+      text-align:right;
+      padding:10px;
+      border-bottom:1px solid var(--line);
+      position:sticky;
+      top:0;
+      z-index:1;
+    }
+    tbody td{
+      padding:10px;
+      border-bottom:1px solid #f1f5f9;
+      font-size:14px;
+      vertical-align:top;
+    }
+    .amt{
+      font-weight:900;
+      white-space:nowrap;
+    }
+    .amt.ok{color:var(--ok)}
+    .amt.bad{color:var(--bad)}
+    .pill{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:800;
+      background:#f1f5f9;
+      color:#0f172a;
+      white-space:nowrap;
+    }
+    .pill.ok{background:#dcfce7; color:#166534}
+    .pill.bad{background:#fee2e2; color:#991b1b}
+    .small{font-size:12px;color:var(--muted)}
+    .nowrap{white-space:nowrap}
+    .right{ text-align:right }
+    .actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .miniBtn{
+      padding:8px 10px;
+      border-radius:12px;
+      font-weight:900;
+      font-size:12px;
+      border:1px solid var(--line);
+      background:#fff;
+    }
+    @media (max-width: 860px){
+      .cards{grid-template-columns:1fr}
+      .row{grid-template-columns:1fr}
+      .controlRow{grid-template-columns:1fr}
+      header{font-size:18px}
+      .kpiVal{font-size:24px}
+    }
+  </style>
+</head>
+
+<body>
+<header>מנהל כספים אישי</header>
+
+<div class="wrap">
+
+  <div class="grid cards">
+    <div class="card">
+      <div class="kpiTitle">הכנסות (שנה נוכחית)</div>
+      <div id="kpiIncome" class="kpiVal ok">₪0.00</div>
+    </div>
+    <div class="card">
+      <div class="kpiTitle">הוצאות (שנה נוכחית)</div>
+      <div id="kpiExpense" class="kpiVal bad">₪0.00</div>
+    </div>
+    <div class="card">
+      <div class="kpiTitle">מאזן (שנה נוכחית)</div>
+      <div id="kpiNet" class="kpiVal">₪0.00</div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:12px;">
+    <div class="card controls">
+      <div style="font-weight:900; font-size:16px; margin-bottom:2px;">טעינת קבצים</div>
+
+      <div>
+        <label>בחרי קבצים (Excel/CSV) – אפשר כמה ביחד</label>
+        <input id="fileInput" type="file" multiple accept=".xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        <div class="hint" style="margin-top:6px;">
+          טיפ: אם הבנק נותן “דו״ח אקסל” – זה הכי טוב. אנחנו לא משתמשים ב-PDF בכלל.
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btnPrimary" id="btnLoad">טען קבצים</button>
+        <button class="btnGhost" id="btnOnlyYear">נקה והצג שנה נוכחית</button>
+        <button class="btnDanger" id="btnReset">איפוס מלא</button>
+      </div>
+
+      <div id="status" class="status"></div>
+      <div class="hint">
+        הנתונים נשמרים במכשיר (LocalStorage), כך שגם אם תרענני – הם נשארים.
+      </div>
+    </div>
+
+    <div class="card controls">
+      <div style="font-weight:900; font-size:16px; margin-bottom:2px;">סינון וחיפוש</div>
+
+      <div class="controlRow">
+        <div>
+          <label>שנה להצגה (ברירת מחדל: שנה נוכחית)</label>
+          <select id="yearSelect"></select>
+        </div>
+
+        <div>
+          <label>סוג</label>
+          <select id="typeSelect">
+            <option value="all">הכל</option>
+            <option value="income">הכנסה</option>
+            <option value="expense">הוצאה</option>
+          </select>
+        </div>
+
+        <div>
+          <label>קטגוריה</label>
+          <select id="catSelect">
+            <option value="all">הכל</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label>חיפוש (שם בית עסק / תיאור / הערות)</label>
+        <input id="searchInput" type="text" placeholder="למשל: משכורת / כרטיס / הו&quot;ק / בזק / מקס" />
+      </div>
+
+      <div class="hint">
+        חשוב: אנחנו לא “סומכים” על מינוס/פלוס שהבנק נותן.  
+        ההכנסה/הוצאה נקבעת לפי מילות מפתח + אפשר לכפות ידנית לכל שורה.
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;">
+    <table>
+      <thead>
+        <tr>
+          <th class="nowrap">תאריך</th>
+          <th>תיאור</th>
+          <th class="nowrap">קטגוריה</th>
+          <th class="nowrap">סוג</th>
+          <th class="nowrap right">סכום</th>
+          <th class="nowrap">פעולות</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="6" class="small" style="padding:14px;">אין נתונים עדיין. בחרי קבצים ואז לחצי “טען קבצים”.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+/** ======================
+ *  1) הגדרות עסקיות
+ *  ====================== */
+
+// שנה קלנדרית נוכחית:
+const CURRENT_YEAR = new Date().getFullYear();
+
+/**
+ * מילים שמרמזות על הכנסה
+ * (הוספתי “משכורת/שכר/זיכוי” ועוד)
+ */
+const INCOME_KEYWORDS = [
+  "משכורת","משכורות","שכר","שכר עבודה","בזק משכורות",
+  "זיכוי","זיכויים","החזר","החזרים","החזר מס","החזר CashPro",
+  "הפקדה","הפקדות","העברת זכות","מענק","קצבה","ביטוח לאומי",
+  "הכנסה","ריבית זכות","זכות","כניסה"
+];
+
+/**
+ * מילים שמרמזות על הוצאה
+ * (הוספתי “הלוואה/הלו'” לפי מה שביקשת)
+ */
+const EXPENSE_KEYWORDS = [
+  "הוצאה","חיוב","חיובים","דביט","תשלום","תשלומים","כרטיס","כרטיסי אשראי",
+  "הו\"ק","הוראת-קבע","הוראת קבע","עמלה","עמלות","מקס","כאל",
+  "הלוואה","הלו'","הלואה","ריבית","קרן",
+  "משיכה","מזומן","טעינת כרטיס","פריסת חיוב","קנס"
+];
+
+/** קטגוריזציה בסיסית (אפשר להרחיב) */
+const CATEGORY_RULES = [
+  { cat: "משכנתא/הלוואות", keys: ["משכנתא","הלוואה","הלו'","הלואה","קרן","ריבית"] },
+  { cat: "כרטיסי אשראי",   keys: ["כרטיס","כרטיסי אשראי","מקס","כאל","דיינרס","ויזה","מאסטרקארד"] },
+  { cat: "הוראות קבע",     keys: ["הו\"ק","הוראת-קבע","הוראת קבע"] },
+  { cat: "שכר/הכנסות",     keys: ["משכורת","שכר","מענק","קצבה","זיכוי","החזר"] },
+  { cat: "עמלות",          keys: ["עמלה","עמלות","ע.מפעולות","ONTIME"] },
+  { cat: "ביטוח",          keys: ["ביטוח","הראל","הכשרה","כלל","מגדל","מנורה"] },
+  { cat: "מזון/סופר",      keys: ["סופר","שופרסל","רמי לוי","ויקטורי","יוחננוף","מזון"] },
+  { cat: "דלק/רכב",        keys: ["דלק","פז","סונול","דלקן","כביש","חניה","רכב"] },
+  { cat: "שונות",          keys: [] }
+];
+
+/** ======================
+ *  2) אחסון מקומי
+ *  ====================== */
+
+const LS_KEY = "finance_v9_transactions";
+
+/**
+ * Transaction model:
+ * { id, dateISO, desc, amountAbs, type(income/expense), category, sourceFile, raw }
+ */
+let transactions = loadFromStorage();
+
+/** ======================
+ *  3) UI refs
+ *  ====================== */
+
+const elIncome = document.getElementById("kpiIncome");
+const elExpense = document.getElementById("kpiExpense");
+const elNet = document.getElementById("kpiNet");
+const elTbody = document.getElementById("tbody");
+
+const elYear = document.getElementById("yearSelect");
+const elType = document.getElementById("typeSelect");
+const elCat = document.getElementById("catSelect");
+const elSearch = document.getElementById("searchInput");
+
+const elFiles = document.getElementById("fileInput");
+const elStatus = document.getElementById("status");
+
+document.getElementById("btnLoad").addEventListener("click", onLoadFiles);
+document.getElementById("btnReset").addEventListener("click", onResetAll);
+document.getElementById("btnOnlyYear").addEventListener("click", () => {
+  elYear.value = String(CURRENT_YEAR);
+  elType.value = "all";
+  elCat.value = "all";
+  elSearch.value = "";
+  render();
+});
+
+[elYear, elType, elCat, elSearch].forEach(x => x.addEventListener("input", render));
+
+/** ======================
+ *  4) אתחול
+ *  ====================== */
+
+initYearSelect();
+initCategorySelect();
+render();
+
+/** ======================
+ *  5) פעולות
+ *  ====================== */
+
+async function onLoadFiles(){
+  const files = Array.from(elFiles.files || []);
+  if(files.length === 0){
+    setStatus("לא נבחרו קבצים.", false);
+    return;
+  }
+
+  setStatus("טוען קבצים…", true);
+
+  try{
+    let added = 0;
+    for(const file of files){
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if(ext === "csv"){
+        const text = await file.text();
+        const rows = parseCSV(text);
+        added += ingestRows(rows, file.name);
+      } else if(ext === "xlsx" || ext === "xls"){
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { type:"array" });
+        // ננסה את הגיליון הראשון כברירת מחדל
+        const sheetName = wb.SheetNames[0];
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:"" });
+        added += ingestRows(rows, file.name);
+      } else {
+        // מדלגים על כל דבר אחר
+      }
+    }
+
+    dedupeAndSave();
+    initYearSelect();      // יתעדכן אם קלטת שנים חדשות
+    initCategorySelect();  // יתעדכן אם התווספו קטגוריות
+    render();
+
+    if(added === 0){
+      setStatus("לא נוספו תנועות (ייתכן שהקובץ לא בפורמט צפוי).", false);
+    } else {
+      setStatus(`נטענו ${added} תנועות (לפני סינון/איחוד).`, true);
+    }
+
+  } catch(e){
+    console.error(e);
+    setStatus("שגיאה בטעינת הקבצים. נסי קובץ אחר או שיתוף צילום של 5 שורות לדוגמה.", false);
+  } finally {
+    // לא מאפסים file input כדי שתוכלי לטעון עוד בלי לבחור מחדש, אבל אפשר אם תרצי:
+    // elFiles.value = "";
+  }
+}
+
+function onResetAll(){
+  if(!confirm("איפוס מלא ימחק את כל הנתונים שנשמרו במכשיר. להמשיך?")) return;
+  transactions = [];
+  saveToStorage();
+  initYearSelect();
+  initCategorySelect();
+  render();
+  setStatus("בוצע איפוס מלא.", true);
+}
+
+/** ======================
+ *  6) Ingest – מזהה עמודות “חכם”
+ *  ====================== */
+
+function ingestRows(rows2d, sourceFile){
+  // rows2d: Array<Array<any>>
+  // נזהה שורת כותרות:
+  const rows = rows2d
+    .map(r => (r || []).map(v => (v ?? "").toString().trim()))
+    .filter(r => r.some(x => x !== ""));
+
+  if(rows.length === 0) return 0;
+
+  const headerIdx = findHeaderRowIndex(rows);
+  const header = headerIdx >= 0 ? rows[headerIdx] : rows[0];
+  const dataRows = headerIdx >= 0 ? rows.slice(headerIdx + 1) : rows.slice(1);
+
+  const map = buildColumnMap(header);
+
+  let added = 0;
+  for(const r of dataRows){
+    const dateStr = pickCell(r, map.date);
+    const descStr = pickCell(r, map.desc);
+    const amtStr  = pickCell(r, map.amount);
+
+    if(!dateStr && !descStr && !amtStr) continue;
+
+    const dateISO = parseDateToISO(dateStr);
+    const amountAbs = parseAmountToAbs(amtStr);
+
+    // חייבים לפחות תאריך + סכום כדי שזו תהיה תנועה אמיתית
+    if(!dateISO || amountAbs === null) continue;
+
+    const fullDesc = normalizeSpaces([descStr, pickCell(r, map.notes)].filter(Boolean).join(" | "));
+
+    const inferredType = inferType(fullDesc);
+    const inferredCat  = inferCategory(fullDesc);
+
+    transactions.push({
+      id: cryptoId(),
+      dateISO,
+      desc: fullDesc || "(ללא תיאור)",
+      amountAbs,
+      type: inferredType,
+      category: inferredCat,
+      sourceFile,
+      raw: r
+    });
+    added++;
+  }
+
+  return added;
+}
+
+function findHeaderRowIndex(rows){
+  // מחפש שורה שמכילה לפחות 2 כותרות מוכרות
+  const known = ["תאריך","תאריך עסקה","תיאור","שם בית עסק","פרטים","סכום","סכום חיוב","זכות","חובה","הערות","אסמכתא"];
+  for(let i=0;i<Math.min(rows.length, 15);i++){
+    const line = rows[i].join(" ").toLowerCase();
+    let hits = 0;
+    for(const k of known){
+      if(line.includes(k.toLowerCase())) hits++;
+    }
+    if(hits >= 2) return i;
+  }
+  return -1;
+}
+
+function buildColumnMap(header){
+  const h = header.map(x => (x||"").toString().trim().toLowerCase());
+
+  const idx = (preds) => {
+    for(let i=0;i<h.length;i++){
+      const c = h[i];
+      if(!c) continue;
+      if(preds.some(p => c.includes(p))) return i;
+    }
+    return -1;
+  };
+
+  // תאריך
+  const date = idx(["תאריך עסקה","תאריך פעולה","תאריך","date","value date"]);
+
+  // תיאור/שם בית עסק
+  const desc = idx(["שם בית עסק","בית עסק","תיאור","פרטים","תיאור פעולה","details","description","merchant","עסקה"]);
+
+  // סכום: לפעמים “סכום חיוב”, לפעמים “סכום”, לפעמים עמודות חובה/זכות
+  let amount = idx(["סכום חיוב","סכום","amount","סכום עסקה"]);
+  const debit  = idx(["חובה","debit"]);
+  const credit = idx(["זכות","credit"]);
+
+  // אם לא מצא “סכום” אבל יש חובה/זכות – נשתמש בזה (עדיין נבחר ABS בהמשך)
+  if(amount === -1 && (debit !== -1 || credit !== -1)){
+    amount = debit !== -1 ? debit : credit;
+  }
+
+  const notes = idx(["הערות","אסמכתא","reference","remarks","ענף","סוג עסקה","קטגוריה"]);
+
+  return { date, desc, amount, notes, debit, credit };
+}
+
+function pickCell(row, colIdx){
+  if(colIdx === -1 || colIdx === undefined || colIdx === null) return "";
+  return (row[colIdx] ?? "").toString().trim();
+}
+
+/** ======================
+ *  7) Parsing helpers
+ *  ====================== */
+
+function parseCSV(text){
+  // CSV פשוט (לא מושלם) – עובד לרוב דוחות בנק
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+  return lines.map(line => splitCSVLine(line));
+}
+function splitCSVLine(line){
+  const out = [];
+  let cur = "", inQ = false;
+  for(let i=0;i<line.length;i++){
+    const ch = line[i];
+    if(ch === '"'){
+      if(inQ && line[i+1] === '"'){ cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if(ch === ',' && !inQ){
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function parseDateToISO(s){
+  if(!s) return null;
+  const str = s.toString().trim();
+
+  // אם זה מספר אקסל (serial date)
+  if(/^\d+(\.\d+)?$/.test(str) && Number(str) > 30000){
+    const d = XLSX.SSF.parse_date_code(Number(str));
+    if(d && d.y && d.m && d.d){
+      return toISODate(d.y, d.m, d.d);
+    }
+  }
+
+  // פורמטים: 01/03/2026 או 1/3/26
+  const m = str.match(/^(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{2,4})$/);
+  if(m){
+    let dd = Number(m[1]), mm = Number(m[2]), yy = Number(m[3]);
+    if(yy < 100) yy += 2000;
+    return toISODate(yy, mm, dd);
+  }
+
+  // לפעמים יש טקסט מסביב
+  const m2 = str.match(/(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{2,4})/);
+  if(m2){
+    let dd = Number(m2[1]), mm = Number(m2[2]), yy = Number(m2[3]);
+    if(yy < 100) yy += 2000;
+    return toISODate(yy, mm, dd);
+  }
+
+  return null;
+}
+function toISODate(y,m,d){
+  const mm = String(m).padStart(2,"0");
+  const dd = String(d).padStart(2,"0");
+  return `${y}-${mm}-${dd}`;
+}
+
+function parseAmountToAbs(s){
+  if(s === undefined || s === null) return null;
+  let str = s.toString().trim();
+  if(!str) return null;
+
+  // מורידים סימנים
+  str = str.replace(/[₪,\s]/g,"");
+  str = str.replace(/\u2212/g, "-"); // מינוס מיוחד אם קיים
+  str = str.replace(/[()]/g, "");    // לפעמים מינוס בסוגריים
+  str = str.replace(/^\+/, "");
+
+  // אם יש מינוס – מתעלמים ממנו ומחזירים ABS
+  const num = Number(str);
+  if(Number.isFinite(num)) return Math.abs(num);
+
+  // fallback: לחלץ מספר מתוך טקסט
+  const m = s.toString().match(/-?\s*₪?\s*([\d,]+(?:\.\d{1,2})?)/);
+  if(m){
+    const n = Number(m[1].replace(/,/g,""));
+    if(Number.isFinite(n)) return Math.abs(n);
+  }
+  return null;
+}
+
+function inferType(desc){
+  const t = (desc || "").toLowerCase();
+
+  // הכנסה קודם
+  if(INCOME_KEYWORDS.some(k => t.includes(k.toLowerCase()))) return "income";
+  if(EXPENSE_KEYWORDS.some(k => t.includes(k.toLowerCase()))) return "expense";
+
+  // ברירת מחדל: הוצאה (שמרני)
+  return "expense";
+}
+
+function inferCategory(desc){
+  const t = (desc || "").toLowerCase();
+  for(const rule of CATEGORY_RULES){
+    if(rule.keys.some(k => t.includes(k.toLowerCase()))) return rule.cat;
+  }
+  return "שונות";
+}
+
+function normalizeSpaces(s){
+  return (s||"").replace(/\s+/g," ").trim();
+}
+function cryptoId(){
+  // לייצר id קצר
+  return Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+}
+
+/** ======================
+ *  8) Dedup + Storage
+ *  ====================== */
+
+function dedupeAndSave(){
+  // Dedup לפי (date + amount + desc first 40 chars)
+  const seen = new Set();
+  const out = [];
+  for(const t of transactions){
+    const key = `${t.dateISO}|${t.amountAbs}|${(t.desc||"").slice(0,40).toLowerCase()}`;
+    if(seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+  }
+  transactions = out;
+  saveToStorage();
+}
+
+function loadFromStorage(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return [];
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr)) return [];
+    return arr;
+  } catch { return []; }
+}
+function saveToStorage(){
+  localStorage.setItem(LS_KEY, JSON.stringify(transactions));
+}
+
+/** ======================
+ *  9) Render
+ *  ====================== */
+
+function initYearSelect(){
+  const years = new Set([CURRENT_YEAR]);
+  for(const t of transactions){
+    const y = Number((t.dateISO||"").slice(0,4));
+    if(Number.isFinite(y) && y > 2000 && y < 2100) years.add(y);
+  }
+  const sorted = Array.from(years).sort((a,b)=>b-a);
+
+  elYear.innerHTML = "";
+  for(const y of sorted){
+    const opt = document.createElement("option");
+    opt.value = String(y);
+    opt.textContent = String(y);
+    elYear.appendChild(opt);
+  }
+  elYear.value = String(CURRENT_YEAR);
+}
+
+function initCategorySelect(){
+  const cats = new Set(["שונות"]);
+  for(const t of transactions){
+    if(t.category) cats.add(t.category);
+  }
+  const sorted = Array.from(cats).sort((a,b)=>a.localeCompare(b,"he"));
+  elCat.innerHTML = `<option value="all">הכל</option>` + sorted.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  elCat.value = "all";
+}
+
+function render(){
+  const year = Number(elYear.value || CURRENT_YEAR);
+  const type = elType.value;
+  const cat  = elCat.value;
+  const q    = (elSearch.value || "").trim().toLowerCase();
+
+  // סינון
+  let view = transactions.filter(t => Number((t.dateISO||"").slice(0,4)) === year);
+  if(type !== "all") view = view.filter(t => t.type === type);
+  if(cat !== "all") view = view.filter(t => t.category === cat);
+  if(q) view = view.filter(t =>
+    (t.desc||"").toLowerCase().includes(q) ||
+    (t.sourceFile||"").toLowerCase().includes(q)
+  );
+
+  // מיון חדש->ישן
+  view.sort((a,b) => (b.dateISO||"").localeCompare(a.dateISO||""));
+
+  // KPI לשנה (לא לסינון)
+  const yearAll = transactions.filter(t => Number((t.dateISO||"").slice(0,4)) === year);
+  const incomeSum = sumBy(yearAll, "income");
+  const expenseSum = sumBy(yearAll, "expense");
+  const net = incomeSum - expenseSum;
+
+  elIncome.textContent = fmtILS(incomeSum);
+  elExpense.textContent = fmtILS(expenseSum);
+  elNet.textContent = fmtILS(net);
+
+  elNet.classList.remove("ok","bad");
+  elNet.classList.add(net >= 0 ? "ok" : "bad");
+
+  // טבלה
+  if(view.length === 0){
+    elTbody.innerHTML = `<tr><td colspan="6" class="small" style="padding:14px;">אין תנועות להצגה (לפי הסינון שבחרת).</td></tr>`;
+    return;
+  }
+
+  elTbody.innerHTML = view.map(t => {
+    const typePill = t.type === "income"
+      ? `<span class="pill ok">הכנסה</span>`
+      : `<span class="pill bad">הוצאה</span>`;
+
+    const amtClass = t.type === "income" ? "ok" : "bad";
+    const amtSign  = t.type === "income" ? "+" : "-";
+
+    return `
+      <tr>
+        <td class="nowrap">${fmtDate(t.dateISO)}</td>
+        <td>
+          <div style="font-weight:800">${escapeHtml(t.desc)}</div>
+          <div class="small">מקור: ${escapeHtml(t.sourceFile || "")}</div>
+        </td>
+        <td class="nowrap"><span class="pill">${escapeHtml(t.category || "שונות")}</span></td>
+        <td class="nowrap">${typePill}</td>
+        <td class="nowrap right amt ${amtClass}">${amtSign}${fmtILS(t.amountAbs)}</td>
+        <td class="nowrap">
+          <div class="actions">
+            <button class="miniBtn" onclick="forceType('${t.id}','income')">הפוך להכנסה</button>
+            <button class="miniBtn" onclick="forceType('${t.id}','expense')">הפוך להוצאה</button>
+            <button class="miniBtn" onclick="delTx('${t.id}')">מחק</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function sumBy(arr, type){
+  return arr
+    .filter(t => t.type === type)
+    .reduce((s,t) => s + (Number(t.amountAbs)||0), 0);
+}
+
+function fmtILS(n){
+  const num = Number(n)||0;
+  // תצוגה ש"ח עם 2 ספרות
+  return "₪" + num.toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+function fmtDate(iso){
+  // yyyy-mm-dd -> dd/mm/yyyy
+  if(!iso) return "";
+  const [y,m,d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function escapeHtml(s){
+  return (s||"").replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[m]));
+}
+
+/** פעולות טבלה */
+window.forceType = function(id, newType){
+  const t = transactions.find(x => x.id === id);
+  if(!t) return;
+  t.type = newType;
+  // אפשר גם לעדכן קטגוריה מחדש אם רוצים:
+  // t.category = inferCategory(t.desc);
+  saveToStorage();
+  render();
+}
+window.delTx = function(id){
+  transactions = transactions.filter(x => x.id !== id);
+  saveToStorage();
+  render();
+}
+
+/** Status */
+function setStatus(msg, ok){
+  elStatus.textContent = msg;
+  elStatus.className = "status " + (ok ? "ok":"bad");
+}
+</script>
+</body>
+</html>
